@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Redis } from '@upstash/redis';
-import { put, del, list } from '@vercel/blob';
+import { put, del, list, get } from '@vercel/blob';
 import { SEED_PROPERTIES } from './seed';
 import { getAdminPassword } from './auth';
 import type { PropertyItem, StorageStatus } from './types';
@@ -42,7 +42,7 @@ function getRedisConfig(): { url: string; token: string } | null {
   return null;
 }
 
-function getBlobToken(): string | null {
+export function getBlobToken(): string | null {
   if (process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
     return process.env.BLOB_READ_WRITE_TOKEN.trim();
   }
@@ -52,6 +52,35 @@ function getBlobToken(): string | null {
     }
   }
   return null;
+}
+
+async function putBlobSmart(
+  pathname: string,
+  body: File | string,
+  contentType: string,
+  token: string
+): Promise<{ url: string; pathname: string; isPrivate: boolean }> {
+  try {
+    const res = await put(pathname, body, {
+      access: 'public',
+      addRandomSuffix: false,
+      contentType,
+      token,
+    });
+    return { url: res.url, pathname: res.pathname, isPrivate: false };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message.toLowerCase() : '';
+    if (msg.includes('private') || msg.includes('access')) {
+      const res = await put(pathname, body, {
+        access: 'private',
+        addRandomSuffix: false,
+        contentType,
+        token,
+      });
+      return { url: res.url, pathname: res.pathname, isPrivate: true };
+    }
+    throw err;
+  }
 }
 
 export function getStorageStatus(): StorageStatus {
@@ -137,6 +166,14 @@ async function readBlobProperties(): Promise<PropertyItem[]> {
   const latest = [...listed.blobs].sort(
     (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
   )[0];
+  try {
+    const priv = await get(latest.pathname, { access: 'private', token });
+    if (priv?.stream) {
+      const text = await new Response(priv.stream).text();
+      const parsed = JSON.parse(text);
+      return Array.isArray(parsed) ? sortProperties(parsed) : sortProperties(SEED_PROPERTIES);
+    }
+  } catch {}
   const res = await fetch(latest.url, { cache: 'no-store' });
   if (!res.ok) return sortProperties(SEED_PROPERTIES);
   const parsed = await res.json();
@@ -148,12 +185,7 @@ async function writeBlobProperties(items: PropertyItem[]): Promise<void> {
   if (!token) throw new Error('Vercel Blob is not configured.');
   const existing = await list({ prefix: BLOB_DB_PREFIX, token });
   const key = `${BLOB_DB_PREFIX}${Date.now()}.json`;
-  await put(key, JSON.stringify(items), {
-    access: 'public',
-    addRandomSuffix: false,
-    contentType: 'application/json',
-    token,
-  });
+  await putBlobSmart(key, JSON.stringify(items), 'application/json', token);
   if (existing.blobs.length > 0) {
     await Promise.allSettled(existing.blobs.map((b) => del(b.url, { token })));
   }
@@ -262,6 +294,9 @@ export async function deleteProperty(id: string): Promise<boolean> {
   for (const imgUrl of target.images) {
     if (imgUrl.startsWith('https://') && imgUrl.includes('blob.vercel-storage.com') && blobToken) {
       await del(imgUrl, { token: blobToken }).catch(() => {});
+    } else if (imgUrl.startsWith('/api/media/') && blobToken) {
+      const pathname = imgUrl.replace(/^\/api\/media\//, '');
+      await del(pathname, { token: blobToken }).catch(() => {});
     } else if (imgUrl.startsWith('/uploads/') && process.env.VERCEL !== '1') {
       const safeName = path.basename(imgUrl);
       await fs.unlink(path.join(LOCAL_UPLOAD_DIR, safeName)).catch(() => {});
@@ -285,13 +320,13 @@ export async function uploadPropertyImage(file: File): Promise<string> {
   const blobToken = getBlobToken();
 
   if (blobToken) {
-    const blob = await put(`properties/${safeFileName}`, file, {
-      access: 'public',
-      addRandomSuffix: false,
-      contentType: file.type,
-      token: blobToken,
-    });
-    return blob.url;
+    const blob = await putBlobSmart(
+      `properties/${safeFileName}`,
+      file,
+      file.type,
+      blobToken
+    );
+    return blob.isPrivate ? `/api/media/${blob.pathname}` : blob.url;
   }
 
   if (process.env.VERCEL === '1') {
