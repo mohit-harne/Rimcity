@@ -4,8 +4,10 @@ import { SmoothScrollAndPreloader } from '../components/SmoothScrollAndPreloader
 import { Navbar } from '../components/Navbar';
 import { HeroSection } from '../components/HeroSection';
 import { ScrollRevealManifesto } from '../components/ScrollRevealManifesto';
+import { EstateCarouselSlider } from '../components/EstateCarouselSlider';
 import { EditorialShowcaseStrip } from '../components/EditorialShowcaseStrip';
 import { StickyChaptersSection } from '../components/StickyChaptersSection';
+import { TestimonialsSlider } from '../components/TestimonialsSlider';
 import { MarqueeStrip } from '../components/MarqueeStrip';
 import { SiteFooter } from '../components/SiteFooter';
 import { listProperties } from '../lib/store';
@@ -22,8 +24,10 @@ const availableCount = properties.filter((p) => p.status === 'available').length
   <main>
     <HeroSection client:load availableCount={availableCount} />
     <ScrollRevealManifesto client:load />
+    <EstateCarouselSlider client:load properties={properties} />
     <EditorialShowcaseStrip client:load properties={properties} />
     <StickyChaptersSection client:load />
+    <TestimonialsSlider client:load />
     <MarqueeStrip client:visible />
   </main>
   <SiteFooter client:load />

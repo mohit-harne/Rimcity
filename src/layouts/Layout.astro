@@ -18,8 +18,20 @@ const {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#050d12" />
+    <meta name="theme-color" content="#070b0e" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script is:inline>
+      try {
+        if (!sessionStorage.getItem('rimcity_preloader_seen')) {
+          document.documentElement.classList.add('rim-loading');
+        }
+      } catch (e) {}
+    </script>
+    <style is:inline>
+      #rim-preloader { display: none; }
+      html.rim-loading #rim-preloader { display: flex; }
+      html.rim-loading body { overflow: hidden; }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -29,6 +41,51 @@ const {
     <title>{title}</title>
   </head>
   <body class="bg-obsidian text-alabaster antialiased selection:bg-brass-400/30">
+    <!-- Pre-Hydration Immediate Preloader (Prevents Page Flash Before Loader) -->
+    <div
+      id="rim-preloader"
+      class="fixed inset-0 z-[100] items-center justify-center bg-[#070b0e] px-6"
+      aria-hidden="true"
+    >
+      <div
+        id="rim-preloader-stage"
+        class="w-full max-w-[260px] sm:max-w-[300px] flex flex-col items-center text-center"
+      >
+        <svg viewBox="0 0 64 64" class="h-9 w-9 mb-3.5" fill="none" aria-hidden="true">
+          <path d="M10 38L31 22L54 38" stroke="#F5F3EE" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M40 28V20.5H45.5V32" stroke="#F5F3EE" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+          <g fill="#CCA868">
+            <rect x="25.5" y="34.5" width="4.5" height="4.5" rx="0.6" />
+            <rect x="31.5" y="34.5" width="4.5" height="4.5" rx="0.6" />
+            <rect x="25.5" y="40.5" width="4.5" height="4.5" rx="0.6" />
+            <rect x="31.5" y="40.5" width="4.5" height="4.5" rx="0.6" />
+          </g>
+          <path d="M25 22L45 42" stroke="#CCA868" stroke-width="3.6" stroke-linecap="round" />
+          <path d="M20.5 18.5C23.5 14.5 28 13 31.5 14.2L26.2 19.5L29 22.3L24 27L18.5 21.5L20.5 18.5Z" fill="#F5F3EE" />
+        </svg>
+
+        <h2 class="font-crest text-xl sm:text-2xl font-bold tracking-[0.26em] text-alabaster pl-[0.26em]">
+          RIMCITY
+        </h2>
+        <p class="mt-1 font-sans text-[11px] tracking-[0.16em] text-brass-300/85">
+          स्वप्नपूर्तीची नवी पहाट...
+        </p>
+
+        <div class="mt-7 w-full">
+          <div class="mb-2 flex items-center justify-between font-mono text-[10px] tracking-[0.22em] uppercase text-slate-muted">
+            <span>Loading</span>
+            <span id="rim-preloader-count" class="text-brass-300 tabular-nums">00%</span>
+          </div>
+          <div class="relative h-[2px] w-full overflow-hidden rounded-full bg-white/10">
+            <div
+              id="rim-preloader-fill"
+              class="h-full w-full origin-left scale-x-0 rounded-full bg-gradient-to-r from-petrol-700 via-brass-400 to-brass-300 shadow-[0_0_14px_rgba(204,168,104,0.65)]"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+
     <slot />
   </body>
 </html>

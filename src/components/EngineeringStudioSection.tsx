@@ -84,35 +84,38 @@ export const EngineeringStudioSection: React.FC = () => {
     >
       <div className="mx-auto max-w-7xl">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          {/* Left Visual Collage with Scroll Parallax */}
+          {/* Left Founder Portrait with Scroll Parallax */}
           <div className="lg:col-span-6 relative">
             <div
               ref={imageWrapRef}
-              className="relative aspect-[4/4.3] overflow-hidden rounded-3xl border border-brass-400/25 bg-petrol-950 shadow-[0_30px_80px_rgba(0,0,0,0.65)]"
+              className="relative aspect-[3/3.6] overflow-hidden rounded-3xl border border-brass-400/25 bg-petrol-950 shadow-[0_30px_80px_rgba(0,0,0,0.65)]"
             >
               <img
-                src="/images/property-apartments.jpg"
-                alt="RIMCITY Architectural Craftsmanship"
-                className="h-[115%] w-full object-cover"
+                src="/images/founder-rehan.jpg"
+                alt="Er. Rehan Khan — Founder, RIMCITY Construction & Developers"
+                className="h-[112%] w-full object-cover object-top"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/20 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-obsidian/90 via-transparent to-transparent" />
             </div>
 
-            {/* Floating Principal Badge */}
+            {/* Responsive Principal / Founder Badge */}
             <motion.div
               whileHover={{ y: -4 }}
-              className="glass-panel absolute -bottom-5 right-4 sm:right-8 max-w-xs rounded-2xl p-4 sm:p-5 shadow-2xl"
+              className="glass-surface mt-4 sm:mt-0 sm:absolute sm:-bottom-5 sm:right-6 max-w-sm rounded-2xl p-4 sm:p-5 shadow-2xl"
             >
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-brass-300 to-brass-500 text-obsidian">
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brass-300 to-brass-500 text-obsidian">
                   <Award className="h-5 w-5" />
                 </div>
                 <div>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-brass-300">
+                    Founder &amp; Principal Engineer
+                  </p>
                   <p className="font-display text-xl font-semibold text-alabaster">
                     Er. Rehan Khan
                   </p>
-                  <p className="font-mono text-[11px] text-brass-300">
-                    D.C.E., B.E. Civil · Amravati
+                  <p className="font-mono text-[11px] text-slate-muted">
+                    D.C.E., B.E. Civil &middot; Camp, Amravati
                   </p>
                 </div>
               </div>
