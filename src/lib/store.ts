@@ -42,18 +42,12 @@ function getRedisConfig(): { url: string; token: string } | null {
   return null;
 }
 
-function readAllEnv(): Record<string, string | undefined> {
-  const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env || {};
-  return { ...metaEnv, ...process.env };
-}
-
 export function getBlobToken(): string | null {
-  const env = readAllEnv();
-  if (env.BLOB_READ_WRITE_TOKEN?.trim()) {
-    return env.BLOB_READ_WRITE_TOKEN.trim();
+  if (typeof process.env.BLOB_READ_WRITE_TOKEN === 'string' && process.env.BLOB_READ_WRITE_TOKEN.trim()) {
+    return process.env.BLOB_READ_WRITE_TOKEN.trim();
   }
-  for (const [key, val] of Object.entries(env)) {
-    if (!val?.trim()) continue;
+  for (const [key, val] of Object.entries(process.env)) {
+    if (typeof val !== 'string' || !val.trim()) continue;
     if (key.endsWith('_READ_WRITE_TOKEN') || key.endsWith('_BLOB_TOKEN') || key === 'BLOB_TOKEN') {
       return val.trim();
     }
@@ -64,8 +58,7 @@ export function getBlobToken(): string | null {
 export function getBlobAuth(): { configured: boolean; token?: string } {
   const token = getBlobToken();
   if (token) return { configured: true, token };
-  const env = readAllEnv();
-  if (env.BLOB_STORE_ID?.trim()) {
+  if (typeof process.env.BLOB_STORE_ID === 'string' && process.env.BLOB_STORE_ID.trim()) {
     return { configured: true };
   }
   return { configured: false };
