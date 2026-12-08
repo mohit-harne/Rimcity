@@ -42,30 +42,48 @@ function getRedisConfig(): { url: string; token: string } | null {
   return null;
 }
 
+function readAllEnv(): Record<string, string | undefined> {
+  const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env || {};
+  return { ...metaEnv, ...process.env };
+}
+
 export function getBlobToken(): string | null {
-  if (process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
-    return process.env.BLOB_READ_WRITE_TOKEN.trim();
+  const env = readAllEnv();
+  if (env.BLOB_READ_WRITE_TOKEN?.trim()) {
+    return env.BLOB_READ_WRITE_TOKEN.trim();
   }
-  for (const [key, val] of Object.entries(process.env)) {
-    if (key.endsWith('_READ_WRITE_TOKEN') && val?.trim()) {
+  for (const [key, val] of Object.entries(env)) {
+    if (!val?.trim()) continue;
+    if (key.endsWith('_READ_WRITE_TOKEN') || key.endsWith('_BLOB_TOKEN') || key === 'BLOB_TOKEN') {
       return val.trim();
     }
   }
   return null;
 }
 
+export function getBlobAuth(): { configured: boolean; token?: string } {
+  const token = getBlobToken();
+  if (token) return { configured: true, token };
+  const env = readAllEnv();
+  if (env.BLOB_STORE_ID?.trim()) {
+    return { configured: true };
+  }
+  return { configured: false };
+}
+
 async function putBlobSmart(
   pathname: string,
   body: File | string,
   contentType: string,
-  token: string
+  token?: string
 ): Promise<{ url: string; pathname: string; isPrivate: boolean }> {
+  const authOpt = token ? { token } : {};
   try {
     const res = await put(pathname, body, {
       access: 'public',
       addRandomSuffix: false,
       contentType,
-      token,
+      ...authOpt,
     });
     return { url: res.url, pathname: res.pathname, isPrivate: false };
   } catch (err) {
@@ -75,7 +93,7 @@ async function putBlobSmart(
         access: 'private',
         addRandomSuffix: false,
         contentType,
-        token,
+        ...authOpt,
       });
       return { url: res.url, pathname: res.pathname, isPrivate: true };
     }
@@ -85,7 +103,7 @@ async function putBlobSmart(
 
 export function getStorageStatus(): StorageStatus {
   const redis = getRedisConfig();
-  const blob = getBlobToken();
+  const blob = getBlobAuth().configured;
   const isVercel = process.env.VERCEL === '1';
   const { isDefault } = getAdminPassword();
 
@@ -156,9 +174,10 @@ async function writeRedisProperties(items: PropertyItem[]): Promise<void> {
 }
 
 async function readBlobProperties(): Promise<PropertyItem[]> {
-  const token = getBlobToken();
-  if (!token) throw new Error('Vercel Blob is not configured.');
-  const listed = await list({ prefix: BLOB_DB_PREFIX, token });
+  const { configured, token } = getBlobAuth();
+  if (!configured) throw new Error('Vercel Blob is not configured.');
+  const authOpt = token ? { token } : {};
+  const listed = await list({ prefix: BLOB_DB_PREFIX, ...authOpt });
   if (listed.blobs.length === 0) {
     await writeBlobProperties(SEED_PROPERTIES);
     return sortProperties(SEED_PROPERTIES);
@@ -167,7 +186,7 @@ async function readBlobProperties(): Promise<PropertyItem[]> {
     (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
   )[0];
   try {
-    const priv = await get(latest.pathname, { access: 'private', token });
+    const priv = await get(latest.pathname, { access: 'private', ...authOpt });
     if (priv?.stream) {
       const text = await new Response(priv.stream).text();
       const parsed = JSON.parse(text);
@@ -181,13 +200,14 @@ async function readBlobProperties(): Promise<PropertyItem[]> {
 }
 
 async function writeBlobProperties(items: PropertyItem[]): Promise<void> {
-  const token = getBlobToken();
-  if (!token) throw new Error('Vercel Blob is not configured.');
-  const existing = await list({ prefix: BLOB_DB_PREFIX, token });
+  const { configured, token } = getBlobAuth();
+  if (!configured) throw new Error('Vercel Blob is not configured.');
+  const authOpt = token ? { token } : {};
+  const existing = await list({ prefix: BLOB_DB_PREFIX, ...authOpt });
   const key = `${BLOB_DB_PREFIX}${Date.now()}.json`;
   await putBlobSmart(key, JSON.stringify(items), 'application/json', token);
   if (existing.blobs.length > 0) {
-    await Promise.allSettled(existing.blobs.map((b) => del(b.url, { token })));
+    await Promise.allSettled(existing.blobs.map((b) => del(b.url, { ...authOpt })));
   }
 }
 
@@ -290,13 +310,14 @@ export async function deleteProperty(id: string): Promise<boolean> {
   await saveAllProperties(remaining);
 
   // Clean up uploaded images owned by this property (ignore seeded /images/*)
-  const blobToken = getBlobToken();
+  const { configured: blobConfigured, token: blobToken } = getBlobAuth();
+  const authOpt = blobToken ? { token: blobToken } : {};
   for (const imgUrl of target.images) {
-    if (imgUrl.startsWith('https://') && imgUrl.includes('blob.vercel-storage.com') && blobToken) {
-      await del(imgUrl, { token: blobToken }).catch(() => {});
-    } else if (imgUrl.startsWith('/api/media/') && blobToken) {
+    if (imgUrl.startsWith('https://') && imgUrl.includes('blob.vercel-storage.com') && blobConfigured) {
+      await del(imgUrl, { ...authOpt }).catch(() => {});
+    } else if (imgUrl.startsWith('/api/media/') && blobConfigured) {
       const pathname = imgUrl.replace(/^\/api\/media\//, '');
-      await del(pathname, { token: blobToken }).catch(() => {});
+      await del(pathname, { ...authOpt }).catch(() => {});
     } else if (imgUrl.startsWith('/uploads/') && process.env.VERCEL !== '1') {
       const safeName = path.basename(imgUrl);
       await fs.unlink(path.join(LOCAL_UPLOAD_DIR, safeName)).catch(() => {});
@@ -317,9 +338,9 @@ export async function uploadPropertyImage(file: File): Promise<string> {
 
   const ext = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
   const safeFileName = `rimcity-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  const blobToken = getBlobToken();
+  const { configured: blobConfigured, token: blobToken } = getBlobAuth();
 
-  if (blobToken) {
+  if (blobConfigured) {
     const blob = await putBlobSmart(
       `properties/${safeFileName}`,
       file,

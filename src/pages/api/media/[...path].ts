@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { get } from '@vercel/blob';
-import { getBlobToken } from '../../../lib/store';
+import { getBlobAuth } from '../../../lib/store';
 
 export const prerender = false;
 
@@ -11,13 +11,16 @@ export const GET: APIRoute = async ({ params }) => {
     return new Response('Not found', { status: 404 });
   }
 
-  const token = getBlobToken();
-  if (!token) {
+  const { configured, token } = getBlobAuth();
+  if (!configured) {
     return new Response('Storage unconfigured', { status: 503 });
   }
 
   try {
-    const result = await get(cleanPath, { access: 'private', token });
+    const result = await get(cleanPath, {
+      access: 'private',
+      ...(token ? { token } : {}),
+    });
     if (!result || !result.stream) {
       return new Response('Not found', { status: 404 });
     }

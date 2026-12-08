@@ -73,6 +73,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [filterStatus, setFilterStatus] = useState<'all' | 'available' | 'sold_out'>('all');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [detectedEnvKeys, setDetectedEnvKeys] = useState<string[]>([]);
 
   const fetchInventory = async () => {
     setLoadingList(true);
@@ -88,6 +89,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       if (sessRes.ok) {
         const s = await sessRes.json();
         setStorage(s.storage);
+        if (Array.isArray(s.detectedEnvKeys)) {
+          setDetectedEnvKeys(s.detectedEnvKeys);
+        }
       }
     } finally {
       setLoadingList(false);
@@ -486,15 +490,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {(!storage.persistent || storage.mode === 'redis-only' || storage.usingDefaultPassword) && (
           <div className="rounded-2xl border border-amber-400/35 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-100 space-y-1.5">
             {storage.mode === 'redis-only' && (
-              <p className="flex items-start gap-2">
+              <div className="flex items-start gap-2">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300 mt-0.5" />
-                <span>
-                  <strong>Almost complete:</strong> Upstash Redis is connected for property data,
-                  so adding/editing/deleting works 24/7. Also create a{' '}
-                  <strong>Vercel Blob</strong> store in Vercel Dashboard &rarr; Storage so you can
-                  upload property photos directly from your device.
-                </span>
-              </p>
+                <div>
+                  <p>
+                    <strong>Almost complete:</strong> Upstash Redis is connected for property data,
+                    so adding/editing/deleting works 24/7. Also verify your{' '}
+                    <strong>Vercel Blob</strong> store (<code className="font-mono">BLOB_READ_WRITE_TOKEN</code>)
+                    is connected to <strong>Production</strong> in Vercel Dashboard &rarr; Settings &rarr; Environment Variables, then <strong>Redeploy</strong>.
+                  </p>
+                  {detectedEnvKeys.length > 0 && (
+                    <p className="mt-1 font-mono text-[10px] text-amber-200/80">
+                      Detected storage env keys: {detectedEnvKeys.join(', ')}
+                    </p>
+                  )}
+                </div>
+              </div>
             )}
             {!storage.persistent && (
               <p className="flex items-start gap-2">
