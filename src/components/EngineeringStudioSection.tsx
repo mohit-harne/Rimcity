@@ -1,10 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { motion } from 'framer-motion';
 import { Award, Building2, CheckCircle, PhoneCall } from 'lucide-react';
-
-gsap.registerPlugin(ScrollTrigger);
+import { loadGsap } from '../lib/gsapClient';
 
 const STATS = [
   { value: 140, suffix: '+', label: 'Sanctions & Blueprints' },
@@ -18,58 +15,65 @@ export const EngineeringStudioSection: React.FC = () => {
   const imageWrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      // Clip-path & parallax reveal on studio image
-      if (imageWrapRef.current) {
-        gsap.fromTo(
-          imageWrapRef.current,
-          { clipPath: 'inset(12% 0% 12% 0% round 24px)' },
-          {
-            clipPath: 'inset(0% 0% 0% 0% round 24px)',
+    let ctx: { revert: () => void } | undefined;
+    let cancelled = false;
+
+    loadGsap().then(({ gsap }) => {
+      if (cancelled) return;
+      ctx = gsap.context(() => {
+        if (imageWrapRef.current) {
+          gsap.fromTo(
+            imageWrapRef.current,
+            { clipPath: 'inset(12% 0% 12% 0% round 24px)' },
+            {
+              clipPath: 'inset(0% 0% 0% 0% round 24px)',
+              ease: 'none',
+              scrollTrigger: {
+                trigger: imageWrapRef.current,
+                start: 'top 85%',
+                end: 'top 30%',
+                scrub: true,
+              },
+            }
+          );
+
+          gsap.to(imageWrapRef.current.querySelector('img'), {
+            yPercent: -12,
+            scale: 1.08,
             ease: 'none',
             scrollTrigger: {
               trigger: imageWrapRef.current,
-              start: 'top 85%',
-              end: 'top 30%',
+              start: 'top bottom',
+              end: 'bottom top',
               scrub: true,
             },
-          }
-        );
+          });
+        }
 
-        gsap.to(imageWrapRef.current.querySelector('img'), {
-          yPercent: -12,
-          scale: 1.08,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: imageWrapRef.current,
-            start: 'top bottom',
-            end: 'bottom top',
-            scrub: true,
-          },
+        document.querySelectorAll<HTMLElement>('.gs-counter').forEach((el) => {
+          const target = Number(el.dataset.target || 0);
+          const obj = { val: 0 };
+          gsap.to(obj, {
+            val: target,
+            duration: 1.6,
+            ease: 'power2.out',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 88%',
+              once: true,
+            },
+            onUpdate: () => {
+              el.textContent = Math.round(obj.val).toString();
+            },
+          });
         });
-      }
+      }, sectionRef);
+    });
 
-      // Animated counters
-      document.querySelectorAll<HTMLElement>('.gs-counter').forEach((el) => {
-        const target = Number(el.dataset.target || 0);
-        const obj = { val: 0 };
-        gsap.to(obj, {
-          val: target,
-          duration: 1.6,
-          ease: 'power2.out',
-          scrollTrigger: {
-            trigger: el,
-            start: 'top 88%',
-            once: true,
-          },
-          onUpdate: () => {
-            el.textContent = Math.round(obj.val).toString();
-          },
-        });
-      });
-    }, sectionRef);
-
-    return () => ctx.revert();
+    return () => {
+      cancelled = true;
+      ctx?.revert();
+    };
   }, []);
 
   return (

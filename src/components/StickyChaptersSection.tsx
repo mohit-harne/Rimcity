@@ -1,9 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { motion, AnimatePresence } from 'framer-motion';
-
-gsap.registerPlugin(ScrollTrigger);
+import { loadGsap } from '../lib/gsapClient';
 
 const CHAPTERS = [
   {
@@ -41,19 +38,28 @@ export const StickyChaptersSection: React.FC = () => {
   const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      document.querySelectorAll<HTMLElement>('.chapter-trigger').forEach((el, idx) => {
-        ScrollTrigger.create({
-          trigger: el,
-          start: 'top 55%',
-          end: 'bottom 45%',
-          onEnter: () => setActiveIndex(idx),
-          onEnterBack: () => setActiveIndex(idx),
-        });
-      });
-    }, sectionRef);
+    let ctx: { revert: () => void } | undefined;
+    let cancelled = false;
 
-    return () => ctx.revert();
+    loadGsap().then(({ gsap, ScrollTrigger }) => {
+      if (cancelled) return;
+      ctx = gsap.context(() => {
+        document.querySelectorAll<HTMLElement>('.chapter-trigger').forEach((el, idx) => {
+          ScrollTrigger.create({
+            trigger: el,
+            start: 'top 55%',
+            end: 'bottom 45%',
+            onEnter: () => setActiveIndex(idx),
+            onEnterBack: () => setActiveIndex(idx),
+          });
+        });
+      }, sectionRef);
+    });
+
+    return () => {
+      cancelled = true;
+      ctx?.revert();
+    };
   }, []);
 
   const active = CHAPTERS[activeIndex];

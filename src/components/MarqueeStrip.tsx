@@ -1,8 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-gsap.registerPlugin(ScrollTrigger);
+import { loadGsap } from '../lib/gsapClient';
 
 const MARQUEE_ITEMS = [
   'PLANNING',
@@ -20,33 +17,41 @@ export const MarqueeStrip: React.FC = () => {
 
   useEffect(() => {
     if (!trackRef.current) return;
+    let ctx: { revert: () => void } | undefined;
+    let cancelled = false;
 
-    const ctx = gsap.context(() => {
-      const anim = gsap.to(trackRef.current, {
-        xPercent: -50,
-        repeat: -1,
-        duration: 28,
-        ease: 'none',
-      });
+    loadGsap().then(({ gsap, ScrollTrigger }) => {
+      if (cancelled || !trackRef.current) return;
+      ctx = gsap.context(() => {
+        const anim = gsap.to(trackRef.current, {
+          xPercent: -50,
+          repeat: -1,
+          duration: 28,
+          ease: 'none',
+        });
 
-      ScrollTrigger.create({
-        trigger: containerRef.current,
-        start: 'top bottom',
-        end: 'bottom top',
-        onUpdate: (self) => {
-          const velocity = self.getVelocity();
-          const boost = Math.min(Math.abs(velocity) / 450, 3.2);
-          const direction = self.direction === -1 ? -1 : 1;
-          gsap.to(anim, {
-            timeScale: direction * (1 + boost),
-            duration: 0.35,
-            overwrite: true,
-          });
-        },
-      });
-    }, containerRef);
+        ScrollTrigger.create({
+          trigger: containerRef.current,
+          start: 'top bottom',
+          end: 'bottom top',
+          onUpdate: (self) => {
+            const velocity = self.getVelocity();
+            const boost = Math.min(Math.abs(velocity) / 450, 3.2);
+            const direction = self.direction === -1 ? -1 : 1;
+            gsap.to(anim, {
+              timeScale: direction * (1 + boost),
+              duration: 0.35,
+              overwrite: true,
+            });
+          },
+        });
+      }, containerRef);
+    });
 
-    return () => ctx.revert();
+    return () => {
+      cancelled = true;
+      ctx?.revert();
+    };
   }, []);
 
   const repeated = [...MARQUEE_ITEMS, ...MARQUEE_ITEMS, ...MARQUEE_ITEMS, ...MARQUEE_ITEMS];

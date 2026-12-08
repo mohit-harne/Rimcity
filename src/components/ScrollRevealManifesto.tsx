@@ -1,8 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-gsap.registerPlugin(ScrollTrigger);
+import { loadGsap } from '../lib/gsapClient';
 
 const STATEMENT_WORDS =
   'We plan, design, sanction, and craft enduring residences across Amravati with structural precision and timeless poise.'.split(
@@ -16,66 +13,73 @@ export const ScrollRevealManifesto: React.FC = () => {
   const expandImgRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      // Word-by-word opacity scrub (Autopilot / Fame Estate signature)
-      if (wordsWrapRef.current) {
-        const wordSpans = wordsWrapRef.current.querySelectorAll('.scrub-word');
-        gsap.fromTo(
-          wordSpans,
-          { opacity: 0.16 },
-          {
-            opacity: 1,
-            stagger: 0.08,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: wordsWrapRef.current,
-              start: 'top 78%',
-              end: 'bottom 42%',
-              scrub: true,
-            },
-          }
-        );
-      }
+    let ctx: { revert: () => void } | undefined;
+    let cancelled = false;
 
-      // Edge-to-edge expanding showcase frame on scroll (Urban Media signature)
-      if (expandFrameRef.current) {
-        gsap.fromTo(
-          expandFrameRef.current,
-          { width: '84%', borderRadius: '28px' },
-          {
-            width: '100%',
-            borderRadius: '0px',
-            ease: 'none',
-            scrollTrigger: {
-              trigger: expandFrameRef.current,
-              start: 'top 85%',
-              end: 'top 20%',
-              scrub: true,
-            },
-          }
-        );
-      }
+    loadGsap().then(({ gsap }) => {
+      if (cancelled) return;
+      ctx = gsap.context(() => {
+        if (wordsWrapRef.current) {
+          const wordSpans = wordsWrapRef.current.querySelectorAll('.scrub-word');
+          gsap.fromTo(
+            wordSpans,
+            { opacity: 0.16 },
+            {
+              opacity: 1,
+              stagger: 0.08,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: wordsWrapRef.current,
+                start: 'top 78%',
+                end: 'bottom 42%',
+                scrub: true,
+              },
+            }
+          );
+        }
 
-      if (expandImgRef.current) {
-        gsap.fromTo(
-          expandImgRef.current,
-          { scale: 1.14, yPercent: -6 },
-          {
-            scale: 1,
-            yPercent: 6,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: expandFrameRef.current,
-              start: 'top bottom',
-              end: 'bottom top',
-              scrub: true,
-            },
-          }
-        );
-      }
-    }, containerRef);
+        if (expandFrameRef.current) {
+          gsap.fromTo(
+            expandFrameRef.current,
+            { width: '84%', borderRadius: '28px' },
+            {
+              width: '100%',
+              borderRadius: '0px',
+              ease: 'none',
+              scrollTrigger: {
+                trigger: expandFrameRef.current,
+                start: 'top 85%',
+                end: 'top 20%',
+                scrub: true,
+              },
+            }
+          );
+        }
 
-    return () => ctx.revert();
+        if (expandImgRef.current) {
+          gsap.fromTo(
+            expandImgRef.current,
+            { scale: 1.14, yPercent: -6 },
+            {
+              scale: 1,
+              yPercent: 6,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: expandFrameRef.current,
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: true,
+              },
+            }
+          );
+        }
+      }, containerRef);
+    });
+
+    return () => {
+      cancelled = true;
+      ctx?.revert();
+    };
   }, []);
 
   return (

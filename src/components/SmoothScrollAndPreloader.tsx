@@ -1,9 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import Lenis from 'lenis';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-gsap.registerPlugin(ScrollTrigger);
+import type Lenis from 'lenis';
+import { loadGsap } from '../lib/gsapClient';
 
 declare global {
   interface Window {
@@ -19,37 +16,52 @@ export const SmoothScrollAndPreloader: React.FC = () => {
   const [showPreloader, setShowPreloader] = useState(false);
 
   useEffect(() => {
-    const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smoothWheel: true,
-      touchMultiplier: 1.4,
-    });
+    let cleanup = () => {};
+    let cancelled = false;
 
-    window.__lenis = lenis;
-    lenis.on('scroll', ScrollTrigger.update);
+    (async () => {
+      const [{ default: Lenis }, { gsap, ScrollTrigger }] = await Promise.all([
+        import('lenis'),
+        loadGsap(),
+      ]);
+      if (cancelled) return;
 
-    const tickerFn = (time: number) => {
-      lenis.raf(time * 1000);
-    };
-    gsap.ticker.add(tickerFn);
-    gsap.ticker.lagSmoothing(0);
-
-    // Top scroll progress bar
-    if (progressBarRef.current) {
-      gsap.to(progressBarRef.current, {
-        scaleX: 1,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: document.documentElement,
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: 0.2,
-        },
+      const lenis = new Lenis({
+        duration: 1.2,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        smoothWheel: true,
+        touchMultiplier: 1.4,
       });
-    }
 
-    // Play preloader curtain once per session
+      window.__lenis = lenis;
+      lenis.on('scroll', ScrollTrigger.update);
+
+      const tickerFn = (time: number) => {
+        lenis.raf(time * 1000);
+      };
+      gsap.ticker.add(tickerFn);
+      gsap.ticker.lagSmoothing(0);
+
+      if (progressBarRef.current) {
+        gsap.to(progressBarRef.current, {
+          scaleX: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: document.documentElement,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: 0.2,
+          },
+        });
+      }
+
+      cleanup = () => {
+        gsap.ticker.remove(tickerFn);
+        lenis.destroy();
+        delete window.__lenis;
+      };
+    })();
+
     const seen = sessionStorage.getItem('rimcity_preloader_seen');
     if (!seen) {
       setShowPreloader(true);
@@ -57,66 +69,74 @@ export const SmoothScrollAndPreloader: React.FC = () => {
     }
 
     return () => {
-      gsap.ticker.remove(tickerFn);
-      lenis.destroy();
-      delete window.__lenis;
+      cancelled = true;
+      cleanup();
     };
   }, []);
 
   useEffect(() => {
     if (!showPreloader || !preloaderRef.current) return;
-    const ctx = gsap.context(() => {
-      const counter = { val: 0 };
-      const tl = gsap.timeline({
-        onComplete: () => setShowPreloader(false),
-      });
+    let ctx: { revert: () => void } | undefined;
+    let cancelled = false;
 
-      tl.fromTo(
-        '.preloader-stage',
-        { opacity: 0, y: 16 },
-        { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }
-      )
-        .to(
-          counter,
-          {
-            val: 100,
-            duration: 1.05,
-            ease: 'power2.inOut',
-            onUpdate: () => {
-              if (counterRef.current) {
-                counterRef.current.textContent = `${Math.round(counter.val)
-                  .toString()
-                  .padStart(2, '0')}%`;
-              }
+    loadGsap().then(({ gsap }) => {
+      if (cancelled || !preloaderRef.current) return;
+      ctx = gsap.context(() => {
+        const counter = { val: 0 };
+        const tl = gsap.timeline({
+          onComplete: () => setShowPreloader(false),
+        });
+
+        tl.fromTo(
+          '.preloader-stage',
+          { opacity: 0, y: 16 },
+          { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }
+        )
+          .to(
+            counter,
+            {
+              val: 100,
+              duration: 1.05,
+              ease: 'power2.inOut',
+              onUpdate: () => {
+                if (counterRef.current) {
+                  counterRef.current.textContent = `${Math.round(counter.val)
+                    .toString()
+                    .padStart(2, '0')}%`;
+                }
+              },
             },
-          },
-          '-=0.15'
-        )
-        .fromTo(
-          loaderFillRef.current,
-          { scaleX: 0 },
-          { scaleX: 1, duration: 1.05, ease: 'power2.inOut' },
-          '<'
-        )
-        .to('.preloader-stage', {
-          opacity: 0,
-          y: -12,
-          duration: 0.35,
-          ease: 'power2.in',
-          delay: 0.12,
-        })
-        .to(
-          preloaderRef.current,
-          {
-            yPercent: -100,
-            duration: 0.72,
-            ease: 'power4.inOut',
-          },
-          '-=0.15'
-        );
-    }, preloaderRef);
+            '-=0.15'
+          )
+          .fromTo(
+            loaderFillRef.current,
+            { scaleX: 0 },
+            { scaleX: 1, duration: 1.05, ease: 'power2.inOut' },
+            '<'
+          )
+          .to('.preloader-stage', {
+            opacity: 0,
+            y: -12,
+            duration: 0.35,
+            ease: 'power2.in',
+            delay: 0.12,
+          })
+          .to(
+            preloaderRef.current,
+            {
+              yPercent: -100,
+              duration: 0.72,
+              ease: 'power4.inOut',
+            },
+            '-=0.15'
+          );
+      }, preloaderRef);
+    });
 
-    return () => ctx.revert();
+    return () => {
+      cancelled = true;
+      ctx?.revert();
+    };
   }, [showPreloader]);
 
   return (

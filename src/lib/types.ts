@@ -34,7 +34,7 @@ export interface PropertyItem {
 }
 
 export interface StorageStatus {
-  mode: 'redis+blob' | 'blob-only' | 'local' | 'unconfigured';
+  mode: 'redis+blob' | 'redis-only' | 'blob-only' | 'local' | 'unconfigured';
   persistent: boolean;
   usingDefaultPassword: boolean;
 }

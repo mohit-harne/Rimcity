@@ -443,6 +443,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </p>
                 <p className="text-sm font-semibold text-alabaster">
                   {storage.mode === 'redis+blob' && 'Upstash Redis + Vercel Blob Connected'}
+                  {storage.mode === 'redis-only' && 'Upstash Redis Connected (Add Vercel Blob for Photo Uploads)'}
                   {storage.mode === 'blob-only' && 'Vercel Blob Persistent Store Active'}
                   {storage.mode === 'local' && 'Local Disk Store Active (Dev Mode)'}
                   {storage.mode === 'unconfigured' && 'Vercel Cloud Storage Not Yet Linked'}
@@ -482,8 +483,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
 
         {/* Warning if Vercel Storage or Default Password */}
-        {(!storage.persistent || storage.usingDefaultPassword) && (
+        {(!storage.persistent || storage.mode === 'redis-only' || storage.usingDefaultPassword) && (
           <div className="rounded-2xl border border-amber-400/35 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-100 space-y-1.5">
+            {storage.mode === 'redis-only' && (
+              <p className="flex items-start gap-2">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300 mt-0.5" />
+                <span>
+                  <strong>Almost complete:</strong> Upstash Redis is connected for property data,
+                  so adding/editing/deleting works 24/7. Also create a{' '}
+                  <strong>Vercel Blob</strong> store in Vercel Dashboard &rarr; Storage so you can
+                  upload property photos directly from your device.
+                </span>
+              </p>
+            )}
             {!storage.persistent && (
               <p className="flex items-start gap-2">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300 mt-0.5" />

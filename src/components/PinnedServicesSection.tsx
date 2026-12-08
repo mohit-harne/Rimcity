@@ -1,10 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Calculator, Compass, FileCheck2, PenTool } from 'lucide-react';
-
-gsap.registerPlugin(ScrollTrigger);
+import { loadGsap } from '../lib/gsapClient';
 
 const SERVICES = [
   {
@@ -56,48 +53,54 @@ export const PinnedServicesSection: React.FC = () => {
   const [activeIdx, setActiveIdx] = useState(0);
 
   useEffect(() => {
-    const mm = gsap.matchMedia();
+    let mm: { add: (query: string, cb: () => void) => void; revert: () => void } | undefined;
+    let ctx: { revert: () => void } | undefined;
+    let cancelled = false;
 
-    const ctx = gsap.context(() => {
-      // Animate blueprint SVG stroke draw on scroll
-      if (blueprintRef.current) {
-        const len = blueprintRef.current.getTotalLength();
-        gsap.set(blueprintRef.current, { strokeDasharray: len, strokeDashoffset: len });
-        gsap.to(blueprintRef.current, {
-          strokeDashoffset: 0,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: containerRef.current,
-            start: 'top 65%',
-            end: 'bottom 70%',
-            scrub: true,
-          },
-        });
-      }
+    loadGsap().then(({ gsap, ScrollTrigger }) => {
+      if (cancelled) return;
+      mm = gsap.matchMedia();
 
-      // Desktop pinned scroll-driven step transitions (Fame Estate + Autopilot style)
-      mm.add('(min-width: 1024px)', () => {
-        if (!pinRef.current) return;
-        ScrollTrigger.create({
-          trigger: pinRef.current,
-          start: 'top top',
-          end: '+=1800',
-          pin: true,
-          scrub: 0.4,
-          onUpdate: (self) => {
-            const next = Math.min(
-              SERVICES.length - 1,
-              Math.floor(self.progress * SERVICES.length)
-            );
-            setActiveIdx(next);
-          },
+      ctx = gsap.context(() => {
+        if (blueprintRef.current) {
+          const len = blueprintRef.current.getTotalLength();
+          gsap.set(blueprintRef.current, { strokeDasharray: len, strokeDashoffset: len });
+          gsap.to(blueprintRef.current, {
+            strokeDashoffset: 0,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: containerRef.current,
+              start: 'top 65%',
+              end: 'bottom 70%',
+              scrub: true,
+            },
+          });
+        }
+
+        mm?.add('(min-width: 1024px)', () => {
+          if (!pinRef.current) return;
+          ScrollTrigger.create({
+            trigger: pinRef.current,
+            start: 'top top',
+            end: '+=1800',
+            pin: true,
+            scrub: 0.4,
+            onUpdate: (self) => {
+              const next = Math.min(
+                SERVICES.length - 1,
+                Math.floor(self.progress * SERVICES.length)
+              );
+              setActiveIdx(next);
+            },
+          });
         });
-      });
-    }, containerRef);
+      }, containerRef);
+    });
 
     return () => {
-      mm.revert();
-      ctx.revert();
+      cancelled = true;
+      mm?.revert();
+      ctx?.revert();
     };
   }, []);
 

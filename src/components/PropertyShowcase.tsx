@@ -1,6 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowUpRight,
@@ -16,9 +14,8 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
+import { loadGsap } from '../lib/gsapClient';
 import type { PropertyItem } from '../lib/types';
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface PropertyShowcaseProps {
   initialProperties: PropertyItem[];
@@ -64,24 +61,33 @@ export const PropertyShowcase: React.FC<PropertyShowcaseProps> = ({
 
   // GSAP scroll-triggered section reveal
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      if (headingRef.current) {
-        gsap.from(headingRef.current.querySelectorAll('.gs-title-item'), {
-          y: 40,
-          opacity: 0,
-          duration: 0.9,
-          stagger: 0.1,
-          ease: 'power3.out',
-          scrollTrigger: {
-            trigger: headingRef.current,
-            start: 'top 82%',
-            once: true,
-          },
-        });
-      }
-    }, sectionRef);
+    let ctx: { revert: () => void } | undefined;
+    let cancelled = false;
 
-    return () => ctx.revert();
+    loadGsap().then(({ gsap }) => {
+      if (cancelled) return;
+      ctx = gsap.context(() => {
+        if (headingRef.current) {
+          gsap.from(headingRef.current.querySelectorAll('.gs-title-item'), {
+            y: 40,
+            opacity: 0,
+            duration: 0.9,
+            stagger: 0.1,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: headingRef.current,
+              start: 'top 82%',
+              once: true,
+            },
+          });
+        }
+      }, sectionRef);
+    });
+
+    return () => {
+      cancelled = true;
+      ctx?.revert();
+    };
   }, []);
 
   useEffect(() => {

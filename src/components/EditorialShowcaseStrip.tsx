@@ -1,10 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowUpRight } from 'lucide-react';
+import { loadGsap } from '../lib/gsapClient';
 import type { PropertyItem } from '../lib/types';
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface EditorialShowcaseStripProps {
   properties: PropertyItem[];
@@ -17,49 +14,58 @@ export const EditorialShowcaseStrip: React.FC<EditorialShowcaseStripProps> = ({
   const featured = properties.slice(0, 4);
 
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      document.querySelectorAll<HTMLElement>('.editorial-card').forEach((card) => {
-        const frame = card.querySelector('.editorial-img-frame');
-        const img = card.querySelector('.editorial-img');
+    let ctx: { revert: () => void } | undefined;
+    let cancelled = false;
 
-        if (frame) {
-          gsap.fromTo(
-            frame,
-            { clipPath: 'inset(12% 0% 0% 0%)' },
-            {
-              clipPath: 'inset(0% 0% 0% 0%)',
-              duration: 1,
-              ease: 'power3.out',
-              scrollTrigger: {
-                trigger: card,
-                start: 'top 84%',
-                once: true,
-              },
-            }
-          );
-        }
+    loadGsap().then(({ gsap }) => {
+      if (cancelled) return;
+      ctx = gsap.context(() => {
+        document.querySelectorAll<HTMLElement>('.editorial-card').forEach((card) => {
+          const frame = card.querySelector('.editorial-img-frame');
+          const img = card.querySelector('.editorial-img');
 
-        if (img) {
-          gsap.fromTo(
-            img,
-            { yPercent: -7, scale: 1.1 },
-            {
-              yPercent: 7,
-              scale: 1.04,
-              ease: 'none',
-              scrollTrigger: {
-                trigger: card,
-                start: 'top bottom',
-                end: 'bottom top',
-                scrub: true,
-              },
-            }
-          );
-        }
-      });
-    }, sectionRef);
+          if (frame) {
+            gsap.fromTo(
+              frame,
+              { clipPath: 'inset(12% 0% 0% 0%)' },
+              {
+                clipPath: 'inset(0% 0% 0% 0%)',
+                duration: 1,
+                ease: 'power3.out',
+                scrollTrigger: {
+                  trigger: card,
+                  start: 'top 84%',
+                  once: true,
+                },
+              }
+            );
+          }
 
-    return () => ctx.revert();
+          if (img) {
+            gsap.fromTo(
+              img,
+              { yPercent: -7, scale: 1.1 },
+              {
+                yPercent: 7,
+                scale: 1.04,
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: card,
+                  start: 'top bottom',
+                  end: 'bottom top',
+                  scrub: true,
+                },
+              }
+            );
+          }
+        });
+      }, sectionRef);
+    });
+
+    return () => {
+      cancelled = true;
+      ctx?.revert();
+    };
   }, []);
 
   return (

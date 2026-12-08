@@ -1,35 +1,42 @@
 import React, { useEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowUpRight, Lock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { BrandMark } from './BrandMark';
-
-gsap.registerPlugin(ScrollTrigger);
+import { loadGsap } from '../lib/gsapClient';
 
 export const SiteFooter: React.FC = () => {
   const watermarkRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      if (watermarkRef.current) {
-        gsap.fromTo(
-          watermarkRef.current,
-          { y: 30, opacity: 0.25 },
-          {
-            y: 0,
-            opacity: 0.8,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: watermarkRef.current,
-              start: 'top bottom',
-              end: 'bottom bottom',
-              scrub: true,
-            },
-          }
-        );
-      }
+    let ctx: { revert: () => void } | undefined;
+    let cancelled = false;
+
+    loadGsap().then(({ gsap }) => {
+      if (cancelled) return;
+      ctx = gsap.context(() => {
+        if (watermarkRef.current) {
+          gsap.fromTo(
+            watermarkRef.current,
+            { y: 30, opacity: 0.25 },
+            {
+              y: 0,
+              opacity: 0.8,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: watermarkRef.current,
+                start: 'top bottom',
+                end: 'bottom bottom',
+                scrub: true,
+              },
+            }
+          );
+        }
+      });
     });
-    return () => ctx.revert();
+
+    return () => {
+      cancelled = true;
+      ctx?.revert();
+    };
   }, []);
 
   return (

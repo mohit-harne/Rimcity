@@ -1,9 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowUpRight } from 'lucide-react';
-
-gsap.registerPlugin(ScrollTrigger);
+import { loadGsap } from '../lib/gsapClient';
 
 interface HeroSectionProps {
   availableCount: number;
@@ -17,72 +14,81 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ availableCount }) => {
   const floatRightRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.from('.hero-line', {
-        y: 50,
-        opacity: 0,
-        duration: 1.1,
-        stagger: 0.12,
-        ease: 'power3.out',
-        delay: 0.1,
-      });
+    let ctx: { revert: () => void } | undefined;
+    let cancelled = false;
 
-      if (mediaRef.current) {
-        gsap.to(mediaRef.current, {
-          yPercent: 16,
-          scale: 1.14,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'top top',
-            end: 'bottom top',
-            scrub: true,
-          },
+    loadGsap().then(({ gsap }) => {
+      if (cancelled) return;
+      ctx = gsap.context(() => {
+        gsap.from('.hero-line', {
+          y: 50,
+          opacity: 0,
+          duration: 1.1,
+          stagger: 0.12,
+          ease: 'power3.out',
+          delay: 0.1,
         });
-      }
 
-      if (contentRef.current) {
-        gsap.to(contentRef.current, {
-          y: -70,
-          opacity: 0.1,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: '30% top',
-            end: 'bottom top',
-            scrub: true,
-          },
-        });
-      }
+        if (mediaRef.current) {
+          gsap.to(mediaRef.current, {
+            yPercent: 16,
+            scale: 1.14,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: true,
+            },
+          });
+        }
 
-      if (floatLeftRef.current) {
-        gsap.to(floatLeftRef.current, {
-          y: -90,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'top top',
-            end: 'bottom top',
-            scrub: 0.8,
-          },
-        });
-      }
+        if (contentRef.current) {
+          gsap.to(contentRef.current, {
+            y: -70,
+            opacity: 0.1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: '30% top',
+              end: 'bottom top',
+              scrub: true,
+            },
+          });
+        }
 
-      if (floatRightRef.current) {
-        gsap.to(floatRightRef.current, {
-          y: -140,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'top top',
-            end: 'bottom top',
-            scrub: 1.1,
-          },
-        });
-      }
-    }, sectionRef);
+        if (floatLeftRef.current) {
+          gsap.to(floatLeftRef.current, {
+            y: -90,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: 0.8,
+            },
+          });
+        }
 
-    return () => ctx.revert();
+        if (floatRightRef.current) {
+          gsap.to(floatRightRef.current, {
+            y: -140,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: 1.1,
+            },
+          });
+        }
+      }, sectionRef);
+    });
+
+    return () => {
+      cancelled = true;
+      ctx?.revert();
+    };
   }, []);
 
   return (

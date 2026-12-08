@@ -13,18 +13,45 @@ const LOCAL_DB_PATH = path.join(LOCAL_DATA_DIR, 'properties.json');
 const LOCAL_UPLOAD_DIR = path.join(process.cwd(), 'public', 'uploads');
 
 function getRedisConfig(): { url: string; token: string } | null {
-  const url =
-    process.env.UPSTASH_REDIS_REST_URL?.trim() ||
-    process.env.KV_REST_API_URL?.trim();
-  const token =
-    process.env.UPSTASH_REDIS_REST_TOKEN?.trim() ||
-    process.env.KV_REST_API_TOKEN?.trim();
-  if (url && token) return { url, token };
+  const directPairs: [string | undefined, string | undefined][] = [
+    [process.env.UPSTASH_REDIS_REST_URL, process.env.UPSTASH_REDIS_REST_TOKEN],
+    [process.env.KV_REST_API_URL, process.env.KV_REST_API_TOKEN],
+    [process.env.STORAGE_KV_REST_API_URL, process.env.STORAGE_KV_REST_API_TOKEN],
+    [process.env.STORAGE_UPSTASH_REDIS_REST_URL, process.env.STORAGE_UPSTASH_REDIS_REST_TOKEN],
+  ];
+  for (const [u, t] of directPairs) {
+    if (u?.trim() && t?.trim()) {
+      return { url: u.trim(), token: t.trim() };
+    }
+  }
+
+  // Fallback for any custom Vercel Integration prefix (e.g., <PREFIX>_KV_REST_API_URL)
+  for (const [key, val] of Object.entries(process.env)) {
+    if (!val?.trim()) continue;
+    if (key.endsWith('_KV_REST_API_URL')) {
+      const tokenKey = key.replace(/_URL$/, '_TOKEN');
+      const tokenVal = process.env[tokenKey]?.trim();
+      if (tokenVal) return { url: val.trim(), token: tokenVal };
+    }
+    if (key.endsWith('_UPSTASH_REDIS_REST_URL')) {
+      const tokenKey = key.replace(/_URL$/, '_TOKEN');
+      const tokenVal = process.env[tokenKey]?.trim();
+      if (tokenVal) return { url: val.trim(), token: tokenVal };
+    }
+  }
   return null;
 }
 
 function getBlobToken(): string | null {
-  return process.env.BLOB_READ_WRITE_TOKEN?.trim() || null;
+  if (process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
+    return process.env.BLOB_READ_WRITE_TOKEN.trim();
+  }
+  for (const [key, val] of Object.entries(process.env)) {
+    if (key.endsWith('_READ_WRITE_TOKEN') && val?.trim()) {
+      return val.trim();
+    }
+  }
+  return null;
 }
 
 export function getStorageStatus(): StorageStatus {
@@ -35,6 +62,9 @@ export function getStorageStatus(): StorageStatus {
 
   if (redis && blob) {
     return { mode: 'redis+blob', persistent: true, usingDefaultPassword: isDefault };
+  }
+  if (redis) {
+    return { mode: 'redis-only', persistent: true, usingDefaultPassword: isDefault };
   }
   if (blob) {
     return { mode: 'blob-only', persistent: true, usingDefaultPassword: isDefault };
@@ -131,9 +161,19 @@ async function writeBlobProperties(items: PropertyItem[]): Promise<void> {
 
 export async function listProperties(): Promise<PropertyItem[]> {
   const status = getStorageStatus();
-  if (status.mode === 'redis+blob') return readRedisProperties();
-  if (status.mode === 'blob-only') return readBlobProperties();
-  if (status.mode === 'local') return readLocalProperties();
+  try {
+    if (status.mode === 'redis+blob' || status.mode === 'redis-only') {
+      return await readRedisProperties();
+    }
+    if (status.mode === 'blob-only') {
+      return await readBlobProperties();
+    }
+    if (status.mode === 'local') {
+      return await readLocalProperties();
+    }
+  } catch (err) {
+    console.error('[RIMCITY store] Read failed, serving fallback catalog:', err);
+  }
   return sortProperties(SEED_PROPERTIES);
 }
 
@@ -144,7 +184,7 @@ export async function getPropertyById(idOrSlug: string): Promise<PropertyItem | 
 
 async function saveAllProperties(items: PropertyItem[]): Promise<void> {
   const status = getStorageStatus();
-  if (status.mode === 'redis+blob') {
+  if (status.mode === 'redis+blob' || status.mode === 'redis-only') {
     await writeRedisProperties(items);
     return;
   }
