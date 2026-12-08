@@ -1,0 +1,30 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { SmoothScrollAndPreloader } from '../components/SmoothScrollAndPreloader';
+import { Navbar } from '../components/Navbar';
+import { HeroSection } from '../components/HeroSection';
+import { ScrollRevealManifesto } from '../components/ScrollRevealManifesto';
+import { EditorialShowcaseStrip } from '../components/EditorialShowcaseStrip';
+import { StickyChaptersSection } from '../components/StickyChaptersSection';
+import { MarqueeStrip } from '../components/MarqueeStrip';
+import { SiteFooter } from '../components/SiteFooter';
+import { listProperties } from '../lib/store';
+
+export const prerender = false;
+
+const properties = await listProperties();
+const availableCount = properties.filter((p) => p.status === 'available').length;
+---
+
+<Layout>
+  <SmoothScrollAndPreloader client:load />
+  <Navbar client:load currentPath="/" />
+  <main>
+    <HeroSection client:load availableCount={availableCount} />
+    <ScrollRevealManifesto client:load />
+    <EditorialShowcaseStrip client:load properties={properties} />
+    <StickyChaptersSection client:load />
+    <MarqueeStrip client:visible />
+  </main>
+  <SiteFooter client:load />
+</Layout>

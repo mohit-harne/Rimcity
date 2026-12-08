@@ -1,0 +1,35 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { SmoothScrollAndPreloader } from '../components/SmoothScrollAndPreloader';
+import { Navbar } from '../components/Navbar';
+import { EngineeringStudioSection } from '../components/EngineeringStudioSection';
+import { SiteFooter } from '../components/SiteFooter';
+
+export const prerender = false;
+---
+
+<Layout
+  title="About Studio | Er. Rehan Khan — RIMCITY Construction & Developers"
+  description="Meet Er. Rehan Khan (D.C.E., B.E. Civil) and learn how RIMCITY Construction & Developers shapes residential and commercial landmarks in Camp, Amravati."
+>
+  <SmoothScrollAndPreloader client:load />
+  <Navbar client:load currentPath="/about" />
+  <main class="bg-obsidian min-h-screen">
+    <section class="pt-36 pb-10 px-5 sm:px-8 mx-auto max-w-7xl border-b border-white/[0.08]">
+      <p class="font-mono text-[11px] uppercase tracking-[0.25em] text-brass-400">
+        About RIMCITY &middot; Camp, Amravati
+      </p>
+      <h1 class="mt-4 font-display text-5xl sm:text-6xl lg:text-7xl font-medium leading-[1.02] text-alabaster max-w-4xl">
+        Built on <span class="italic text-brass-300">Civil Rigor</span> and Quiet Trust.
+      </h1>
+      <p class="mt-5 max-w-2xl text-base sm:text-lg text-slate-muted leading-relaxed">
+        स्वप्नपूर्तीची नवी पहाट — guided by Er. Rehan Khan (D.C.E., B.E. Civil), we deliver
+        residences, gated plots, and architectural engineering with zero compromise on
+        sanction clarity and structural longevity.
+      </p>
+    </section>
+
+    <EngineeringStudioSection client:load />
+  </main>
+  <SiteFooter client:load />
+</Layout>

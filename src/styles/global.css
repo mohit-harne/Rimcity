@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@theme {
+  --color-obsidian: #070b0e;
+  --color-petrol-950: #06141b;
+  --color-petrol-900: #062533;
+  --color-petrol-800: #044c68;
+  --color-petrol-700: #0b6384;
+  --color-brass-300: #e7cfa0;
+  --color-brass-400: #cca868;
+  --color-brass-500: #a98646;
+  --color-alabaster: #f5f3ee;
+  --color-slate-muted: #8a959d;
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-crest: "Cinzel", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
+@layer base {
+  html {
+    background-color: #070b0e;
+    color: #f5f3ee;
+    font-family: var(--font-sans);
+    scroll-behavior: auto;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: #070b0e;
+    color: #f5f3ee;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: rgba(204, 168, 104, 0.3);
+    color: #f5f3ee;
+  }
+}
+
+.hairline-b {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.hairline-t {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-surface {
+  background: rgba(10, 20, 27, 0.62);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #070b0e;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #cca868;
+}

@@ -1,0 +1,24 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { SmoothScrollAndPreloader } from '../../components/SmoothScrollAndPreloader';
+import { Navbar } from '../../components/Navbar';
+import { PropertyShowcase } from '../../components/PropertyShowcase';
+import { SiteFooter } from '../../components/SiteFooter';
+import { listProperties } from '../../lib/store';
+
+export const prerender = false;
+
+const properties = await listProperties();
+---
+
+<Layout
+  title="Properties | RIMCITY Construction & Developers — Amravati"
+  description="Browse available and sold-out villas, residences, commercial suites, and gated plots developed by RIMCITY Construction & Developers."
+>
+  <SmoothScrollAndPreloader client:load />
+  <Navbar client:load currentPath="/properties" />
+  <main class="pt-14 bg-obsidian min-h-screen">
+    <PropertyShowcase client:load initialProperties={properties} />
+  </main>
+  <SiteFooter client:load />
+</Layout>

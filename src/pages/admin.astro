@@ -1,0 +1,19 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { AdminDashboard } from '../components/AdminDashboard';
+import { isAdminAuthenticated } from '../lib/auth';
+import { getStorageStatus } from '../lib/store';
+
+export const prerender = false;
+
+const authenticated = isAdminAuthenticated(Astro);
+const storage = getStorageStatus();
+---
+
+<Layout title="Admin Portal | RIMCITY Construction & Developers">
+  <AdminDashboard
+    client:load
+    initialAuthenticated={authenticated}
+    initialStorage={storage}
+  />
+</Layout>

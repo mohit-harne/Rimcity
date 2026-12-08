@@ -1,0 +1,36 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { SmoothScrollAndPreloader } from '../components/SmoothScrollAndPreloader';
+import { Navbar } from '../components/Navbar';
+import { PinnedServicesSection } from '../components/PinnedServicesSection';
+import { MarqueeStrip } from '../components/MarqueeStrip';
+import { SiteFooter } from '../components/SiteFooter';
+
+export const prerender = false;
+---
+
+<Layout
+  title="Services | Planning, Designing, Sanctioning & Valuation — RIMCITY"
+  description="Comprehensive civil engineering and architectural services by Er. Rehan Khan: Planning, Designing, Municipal Sanctioning, Estimates & Valuation."
+>
+  <SmoothScrollAndPreloader client:load />
+  <Navbar client:load currentPath="/services" />
+  <main class="bg-obsidian min-h-screen">
+    <section class="pt-36 pb-12 px-5 sm:px-8 mx-auto max-w-7xl border-b border-white/[0.08]">
+      <p class="font-mono text-[11px] uppercase tracking-[0.25em] text-brass-400">
+        Disciplines &amp; Expertise
+      </p>
+      <h1 class="mt-4 font-display text-5xl sm:text-6xl lg:text-7xl font-medium leading-[1.02] text-alabaster max-w-4xl">
+        Precision from <span class="italic text-brass-300">Planning</span> to Bank Valuation.
+      </h1>
+      <p class="mt-5 max-w-2xl text-base sm:text-lg text-slate-muted leading-relaxed">
+        Every project delivered by RIMCITY Construction &amp; Developers integrates
+        architectural vision, municipal clarity, and grade-A structural engineering.
+      </p>
+    </section>
+
+    <PinnedServicesSection client:load />
+    <MarqueeStrip client:visible />
+  </main>
+  <SiteFooter client:load />
+</Layout>

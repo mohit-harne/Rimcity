@@ -1,0 +1,21 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { SmoothScrollAndPreloader } from '../components/SmoothScrollAndPreloader';
+import { Navbar } from '../components/Navbar';
+import { ContactSection } from '../components/ContactSection';
+import { SiteFooter } from '../components/SiteFooter';
+
+export const prerender = false;
+---
+
+<Layout
+  title="Contact | RIMCITY Construction & Developers — Camp, Amravati"
+  description="Reach Er. Rehan Khan (8407938060 / 7972537094) or rimcityconstruction@gmail.com for property visits, planning, sanctioning, and construction."
+>
+  <SmoothScrollAndPreloader client:load />
+  <Navbar client:load currentPath="/contact" />
+  <main>
+    <ContactSection client:load />
+  </main>
+  <SiteFooter client:load />
+</Layout>

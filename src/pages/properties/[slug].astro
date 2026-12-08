@@ -1,0 +1,148 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { SmoothScrollAndPreloader } from '../../components/SmoothScrollAndPreloader';
+import { Navbar } from '../../components/Navbar';
+import { SiteFooter } from '../../components/SiteFooter';
+import { getPropertyById } from '../../lib/store';
+
+export const prerender = false;
+
+const slug = Astro.params.slug || '';
+const property = await getPropertyById(slug);
+
+if (!property) {
+  return Astro.redirect('/properties');
+}
+
+const isSold = property.status === 'sold_out';
+---
+
+<Layout
+  title={`${property.title} | RIMCITY Construction & Developers`}
+  description={property.description}
+>
+  <SmoothScrollAndPreloader client:load />
+  <Navbar client:load currentPath="/properties" />
+
+  <main class="pt-32 pb-20 px-5 sm:px-8 bg-obsidian min-h-screen">
+    <div class="mx-auto max-w-6xl space-y-10">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <a
+          href="/properties"
+          class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-mono uppercase tracking-wider text-alabaster hover:border-brass-400"
+        >
+          &larr; Back to Properties
+        </a>
+
+        <span
+          class={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-widest ${
+            isSold
+              ? 'border border-rose-400/40 bg-rose-950/80 text-rose-200'
+              : 'border border-emerald-400/40 bg-emerald-950/80 text-emerald-300'
+          }`}
+        >
+          {isSold ? 'SOLD OUT' : 'AVAILABLE NOW'}
+        </span>
+      </div>
+
+      {/* Hero Photo */}
+      <div class="overflow-hidden rounded-3xl border border-white/15 bg-petrol-950 shadow-2xl">
+        <img
+          src={property.images[0] || '/images/hero-villa.jpg'}
+          alt={property.title}
+          class="aspect-[16/9] w-full object-cover"
+        />
+      </div>
+
+      {/* Extra Gallery if present */}
+      {property.images.length > 1 && (
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          {property.images.slice(1).map((img) => (
+            <div class="overflow-hidden rounded-2xl border border-white/10">
+              <img src={img} alt={property.title} class="aspect-[16/10] w-full object-cover" />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Content Card */}
+      <div class="glass-panel rounded-3xl p-6 sm:p-10 space-y-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-white/10 pb-6">
+          <div>
+            <p class="font-mono text-xs uppercase tracking-[0.22em] text-brass-400">
+              {property.category} · {property.location}
+            </p>
+            <h1 class="mt-2 font-display text-4xl sm:text-5xl font-semibold text-alabaster">
+              {property.title}
+            </h1>
+            <p class="mt-2 text-base text-slate-muted">{property.subtitle}</p>
+          </div>
+          <div class="md:text-right">
+            <p class="font-mono text-xs uppercase tracking-widest text-slate-muted">
+              {isSold ? 'Delivered Valuation' : 'Guide Price'}
+            </p>
+            <p class="font-mono text-3xl font-bold text-brass-300">{property.price}</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+            <p class="font-mono text-[10px] uppercase text-slate-muted">Area</p>
+            <p class="mt-1 text-sm font-semibold text-alabaster">{property.area}</p>
+          </div>
+          <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+            <p class="font-mono text-[10px] uppercase text-slate-muted">Configuration</p>
+            <p class="mt-1 text-sm font-semibold text-alabaster">
+              {property.specs?.beds || property.category}
+            </p>
+          </div>
+          <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+            <p class="font-mono text-[10px] uppercase text-slate-muted">Elevation</p>
+            <p class="mt-1 text-sm font-semibold text-alabaster">
+              {property.specs?.floors || 'Custom Plan'}
+            </p>
+          </div>
+          <div class="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+            <p class="font-mono text-[10px] uppercase text-slate-muted">Orientation</p>
+            <p class="mt-1 text-sm font-semibold text-alabaster">
+              {property.specs?.facing || 'Vastu Compliant'}
+            </p>
+          </div>
+        </div>
+
+        <p class="text-base leading-relaxed text-alabaster/85">{property.description}</p>
+
+        {property.highlights.length > 0 && (
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {property.highlights.map((hl) => (
+              <div class="rounded-xl border border-white/10 bg-petrol-900/35 px-4 py-3 text-sm text-alabaster">
+                &bull; {hl}
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div class="flex flex-wrap gap-3 pt-2">
+          <a
+            href={`https://wa.me/918407938060?text=${encodeURIComponent(
+              `Hello Er. Rehan Khan, I would like details about "${property.title}" (${property.location}).`
+            )}`}
+            target="_blank"
+            rel="noreferrer"
+            class="rounded-full bg-gradient-to-r from-brass-400 to-brass-300 px-7 py-3.5 text-xs font-bold uppercase tracking-wider text-obsidian"
+          >
+            Inquire on WhatsApp
+          </a>
+          <a
+            href="tel:+918407938060"
+            class="rounded-full border border-white/20 bg-white/5 px-7 py-3.5 text-xs font-semibold uppercase tracking-wider text-alabaster hover:border-brass-400"
+          >
+            Call 8407938060
+          </a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <SiteFooter client:load />
+</Layout>
